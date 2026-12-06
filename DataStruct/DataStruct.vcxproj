@@ -145,6 +145,7 @@
     <ClInclude Include="map.h" />
     <ClInclude Include="myclass.h" />
     <ClInclude Include="queue.h" />
+    <ClInclude Include="red_black_tree.h" />
     <ClInclude Include="Shuffle.h" />
     <ClInclude Include="Sort.h" />
     <ClInclude Include="TileMapGraph.h" />
@@ -157,6 +158,9 @@
   <ItemGroup>
     <ClCompile Include="main.cpp" />
     <ClCompile Include="trie.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <Text Include="red_black_tree.txt" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

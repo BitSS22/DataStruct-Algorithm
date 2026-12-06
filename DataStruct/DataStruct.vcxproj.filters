@@ -59,6 +59,9 @@
     <ClInclude Include="GenerationalObjectPool.h">
       <Filter>DataStruct</Filter>
     </ClInclude>
+    <ClInclude Include="red_black_tree.h">
+      <Filter>DataStruct</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="main.cpp" />
@@ -91,5 +94,10 @@
     <Filter Include="Algorithm\Graph\API">
       <UniqueIdentifier>{fb70f33f-3e80-42d5-827b-1efa4a094973}</UniqueIdentifier>
     </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <Text Include="red_black_tree.txt">
+      <Filter>DataStruct</Filter>
+    </Text>
   </ItemGroup>
 </Project>
