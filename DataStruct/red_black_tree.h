@@ -126,13 +126,13 @@ public:
 	iterator insert(const pair& data)
 	{
 		node_connect* search_iter = header_.parent_;
-		node_connect* parent_node = &header_;
+		node_connect* searce_parent_node = &header_;
 		bool is_left = false;
 
 		// end일 때 까지 -> 이미 있는 값인지 검사 + 들어갈 위치 검색
 		while (search_iter != &header_)
 		{
-			parent_node = search_iter;
+			searce_parent_node = search_iter;
 
 			if (comp_(data.key_, static_cast<node*>(search_iter)->data_.key_))
 			{
@@ -153,9 +153,9 @@ public:
 		node_connect* new_node = new node(data);
 		new_node->left_child_ = &header_;
 		new_node->right_child_ = &header_;
-		new_node->parent_ = parent_node;
+		new_node->parent_ = searce_parent_node;
 
-		if (parent_node == &header_) // parent가 header -> 위치가 root (비어 있었음)
+		if (searce_parent_node == &header_) // parent가 header -> 위치가 root (비어 있었음)
 		{
 			header_.parent_ = new_node;
 			header_.left_child_ = new_node;
@@ -163,38 +163,97 @@ public:
 		}
 		else if (is_left) // 왼쪽으로 내려왔음
 		{
-			parent_node->left_child_ = new_node;
+			searce_parent_node->left_child_ = new_node;
 
-			if (parent_node == header_.left_child_) // 현재 위치의 부모 노드가 최소값 (+왼쪽으로 내려옴) -> 현재 값이 최소 값
+			if (searce_parent_node == header_.left_child_) // 현재 위치의 부모 노드가 최소값 (+왼쪽으로 내려옴) -> 현재 값이 최소 값
 			{
 				header_.left_child_ = new_node;
 			}
 		}
 		else // 오른쪽으로 내려왔음
 		{
-			parent_node->right_child_ = new_node;
+			searce_parent_node->right_child_ = new_node;
 
-			if (parent_node == header_.right_child_) // 현재 위치의 부모 노드가 최대값 (+오른쪽으로 내려옴) -> 현재 값이 최대 값
+			if (searce_parent_node == header_.right_child_) // 현재 위치의 부모 노드가 최대값 (+오른쪽으로 내려옴) -> 현재 값이 최대 값
 			{
 				header_.right_child_ = new_node;
 			}
 		}
 
-		// 삽입에서 red-black의 균형을 확인해야 함
-		// 새로 삽입되는 node는 항상 leaf node이며, red 노드임
-		// 신규 node가 black이라면 해당 경로에서 black이 1 늘어나 모든 경로의 black이 같아야 한다는 규칙을 위반함.
-		// red로 삽입 후 부모가 black이라면 red-black 균형에 아무 문제 없음.
-		if (parent_node->color_ == node_connect::color::black)
+		// red-black 밸런싱
+		// 새 node는 red.
+		// 상향식 밸런스
+		node_connect* target_node = new_node;
+
+		while (true)
 		{
-			return new_node;
+			node_connect* parent_node = target_node->parent_;
+			
+			// 부모가 black이면 문제 없음
+			if (parent_node->color_ == node_connect::color::black)
+			{
+				// target이 root면 black으로 만든다
+				if (target_node == &header_)
+				{
+					target_node->color_ = node_connect::color::black;
+				}
+
+				return new_node;
+			}
+			// 이하 target_node의 parent_node는 모두 red인 경우,
+			// 논리적으로 grandparent_node는 모두 black임
+
+			node_connect* grandparent_node = parent_node->parent_;
+			bool is_left_parent = grandparent_node->left_child_ == parent_node;
+			node_connect* uncle_node = is_left_parent ? grandparent_node->right_child_ : grandparent_node->left_child_;
+
+			// uncle_node가 red일 때
+			if (uncle_node->color_ == node_connect::color::red)
+			{
+				// grandparent_node의 black을 아래로 전파후 grandparent_node는 red.
+				// grandparent_node를 target으로 잡고 다시 진행.
+				grandparent_node->color_ = node_connect::color::red;
+				parent_node->color_ = node_connect::color::black;
+				uncle_node->color_ = node_connect::color::black;
+				target_node = grandparent_node;
+				continue;
+			}
+			// 이하 uncle_node는 black.
+
+			bool is_left_child = parent_node->left_child_ == target_node;
+
+			// parent가 왼쪽, 오른쪽이냐에 따라 회전 방향이 달라짐
+			// target이 오른쪽 자식(inner) (red)
+			if ((is_left_parent && !is_left_child) || (!is_left_parent && is_left_child))
+			{
+				std::swap(target_node, parent_node);
+
+				// target이 왼쪽 자식인 상황으로 맞추려는 작업.
+				// parent_node에서 좌회전 후 노드 포인터 갱신.
+				// parent는 target의 위치가 바뀐다.
+				// brother_node도 기존 parent의 자식에서 기존 target의 자식으로 바뀐다.
+				if (is_left_parent)
+				{
+					left_rotate(target_node);
+				}
+				else
+				{
+					right_rotate(target_node);
+				}
+			}
+
+			// target은 왼쪽 자식(outer)임이 확정
+			parent_node->color_ = node_connect::color::black;
+			grandparent_node->color_ = node_connect::color::red;
+			if (is_left_parent)
+			{
+				right_rotate(grandparent_node);
+			}
+			else
+			{
+				left_rotate(grandparent_node);
+			}
 		}
-
-		// 이제 부모가 red인 경우 상황을 짚어보자
-		// 부모가 red라는 것은 부모의 부모(이하 할아버지)는 black임이 확정 된다.
-		// 여기서 자신-부모-형제 로 이어지는 3개의 서브트리 회전은 red-red 문제를 해결할 수 없다.
-		// 회전만으로 red-red는 여전히 유지되고, 3개에서 색상을 변경하면 옆 경로의 black 갯수에 영향을 주게 된다.
-		// 3개의 자식-부모-자식 으로 이뤄진 구성에서 현재 상황은 부모가 red이고, 내 노드는 red, 형제는  
-
 	}
 
 	iterator find(key_type _Key) const
