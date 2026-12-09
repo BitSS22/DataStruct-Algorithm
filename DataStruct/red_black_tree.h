@@ -343,7 +343,7 @@ public:
 				next_node->right_child_ = target_node;
 			}
 
-			std::swap(target_node->color_, next_node->color_);
+			std::swap(target_node->color_, next_node->color_); // 색상도 바꿔야 함.
 		}
 
 		// 이하 자식이 하나
@@ -378,8 +378,18 @@ public:
 			parent->right_child_ = child;
 		}
 
+		node_connect::color target_color = target_node->color_;
 		delete static_cast<node*>(target_node);
-		return return_iter;
+
+		// red-black 밸런싱
+		// 지워진 노드의 색상이 red라면 red-black 규칙 위반 아님
+		if (target_color == node_connect::color::red)
+		{
+			return return_iter;
+		}
+
+
+		
 	}
 
 	void left_rotate(node_connect* where)
